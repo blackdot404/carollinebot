@@ -5,7 +5,7 @@
     "main": "src/app.js",
     "scripts": {
         "test": "node .",
-        "dev": "nodemon src/app.js"
+        "dev": "nodemon src/app.js --trace-deprecation"
     },
     "repository": {
         "type": "git",
@@ -28,14 +28,10 @@
         "prettier": "^3.3.3"
     },
     "dependencies": {
-        "@discordjs/builders": "^1.11.2",
-        "@discordjs/rest": "^2.4.0",
         "@napi-rs/canvas": "^0.1.56",
-        "@sequelize/sqlite3": "7.0.0-alpha.43",
         "canvafy": "^7.2.1",
         "canvas": "^3.1.1",
-        "discord-api-types": "^0.37.100",
-        "discord.js": "^14.16.2",
+        "discord.js": "^14.25.1",
         "dotenv": "^16.4.5",
         "pg": "^8.15.6",
         "pg-hstore": "^2.3.4",
