@@ -66,8 +66,12 @@ function sleep(ms: number): Promise<void> {
 
 export async function fetchRandomCharacter(): Promise<JikanCharacter> {
     for (let attempt = 0; attempt < 2; attempt++) {
-        const response = await fetch(JIKAN_RANDOM_CHARACTER_URL, {
-            headers: { Accept: 'application/json' },
+        const url = `${JIKAN_RANDOM_CHARACTER_URL}?_=${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const response = await fetch(url, {
+            headers: {
+                Accept: 'application/json',
+                'Cache-Control': 'no-cache',
+            },
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
 
