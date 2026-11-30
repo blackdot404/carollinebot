@@ -19,7 +19,7 @@ Obrigado por querer contribuir! Este projeto usa **Node.js** e **Discord.js v14*
    ```bash
    cp env.example .env
    ```
-   Preencha as variáveis obrigatórias (BOT_TOKEN, BOT_ID, AIVEN_DB, AIVEN_USER, AIVEN_PWD, AIVEN_HOST, AIVEN_PORT). **Nunca** faça commit do `.env`.
+   Preencha as variáveis obrigatórias (BOT_TOKEN, BOT_ID, DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD). **Nunca** faça commit do `.env`.
 
 4. **Execute em modo desenvolvimento**:
    ```bash
