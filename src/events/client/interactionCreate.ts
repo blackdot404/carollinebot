@@ -4,6 +4,10 @@ import {
 } from 'discord.js';
 import type { BotEvent } from '../../types';
 import { logger } from '../../utils/logger';
+import {
+    handleMatchOfferInteraction,
+    MATCH_OFFER_PREFIX,
+} from '../../utils/matchOffers';
 
 async function replyInteractionError(
     interaction: RepliableInteraction,
@@ -42,6 +46,20 @@ const interactionCreate: BotEvent<'interactionCreate'> = {
                 await replyInteractionError(interaction);
             }
         } else if (interaction.isButton()) {
+            if (interaction.customId.startsWith(MATCH_OFFER_PREFIX)) {
+                try {
+                    await handleMatchOfferInteraction(interaction, client);
+                } catch (error) {
+                    logger.error(
+                        'MATCH',
+                        `Erro ao processar botão "${interaction.customId}":`,
+                        error,
+                    );
+                    await replyInteractionError(interaction);
+                }
+                return;
+            }
+
             const button = client.buttons.get(interaction.customId);
             if (!button) {
                 logger.warn(
@@ -57,6 +75,20 @@ const interactionCreate: BotEvent<'interactionCreate'> = {
                 logger.error(
                     'BUTTON',
                     `Erro ao executar botão "${interaction.customId}":`,
+                    error,
+                );
+                await replyInteractionError(interaction);
+            }
+        } else if (
+            interaction.isModalSubmit() &&
+            interaction.customId.startsWith(MATCH_OFFER_PREFIX)
+        ) {
+            try {
+                await handleMatchOfferInteraction(interaction, client);
+            } catch (error) {
+                logger.error(
+                    'MATCH',
+                    `Erro ao processar modal "${interaction.customId}":`,
                     error,
                 );
                 await replyInteractionError(interaction);

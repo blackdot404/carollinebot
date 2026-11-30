@@ -6,15 +6,20 @@ O formato segue **Keep a Changelog** (https://keepachangelog.com/pt-BR/1.0.0/) e
 
 ## [Unreleased]
 
+---
+
+## [2.0.0] - 2026-11-30
+
 ### Added
+- Comando `/match` (categoria `Games`) integrado à API `jikan.aarecords.tech` (`/v4/random/characters` com cache-busting para evitar respostas repetidas da CDN), embed interativo, limite de 5 tentativas a cada 2 horas, reações configuráveis (`💖`, `🔄`, `❌`), propostas de compra por DM (com aceite, recusa ou contraproposta acima do valor calculado) e transferência automática após 24 horas sem resposta do dono
 - Migração completa do código-fonte para **TypeScript** (`strict: true`) com build para `dist/` e execução em desenvolvimento via `tsx`
 - Logger colorido padronizado no terminal com data e hora (`YYYY-MM-DD HH:mm:ss`) e níveis (`INFO`, `OK`, `WARN`, `ERROR`, `DEBUG`)
-- Suíte inicial de testes unitários com `node:test` (`pnpm test`)
+- Suíte de testes unitários com `node:test` (`pnpm test`)
 
 ### Changed
-- Variáveis de ambiente do PostgreSQL padronizadas de `AIVEN_*` para `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD`
+- **Breaking:** variáveis de ambiente do PostgreSQL padronizadas de `AIVEN_*` para `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` (atualize `.env` e painel da Discloud antes do deploy)
+- **Breaking:** entrada da aplicação alterada para `dist/app.js` no `package.json` e `discloud.config`, exigindo `npm run build` (`tsc`) antes de iniciar
 - ESLint atualizado para flat config (`eslint.config.mjs`) com `typescript-eslint`
-- Entrada da aplicação atualizada para `dist/app.js` no `package.json` e `discloud.config`
 - Respostas efêmeras atualizadas para `MessageFlags.Ephemeral` (removendo `ephemeral: true` depreciado)
 
 ### Fixed
