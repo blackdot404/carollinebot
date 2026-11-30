@@ -48,11 +48,11 @@ BOT_ID=
 
 ## Variables for the sequelize
 
-AIVEN_DB=
-AIVEN_USER=
-AIVEN_PWD=
-AIVEN_HOST=
-AIVEN_PORT=
+DB_HOST=
+DB_PORT=
+DB_NAME=
+DB_USER=
+DB_PASSWORD=
 ```
 
 ## Scripts (exatos do package.json)

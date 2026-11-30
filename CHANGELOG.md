@@ -7,13 +7,25 @@ O formato segue **Keep a Changelog** (https://keepachangelog.com/pt-BR/1.0.0/) e
 ## [Unreleased]
 
 ### Added
-- (placeholder) Itens que entrarão no próximo release.
+- Migração completa do código-fonte para **TypeScript** (`strict: true`) com build para `dist/` e execução em desenvolvimento via `tsx`
+- Logger colorido padronizado no terminal com data e hora (`YYYY-MM-DD HH:mm:ss`) e níveis (`INFO`, `OK`, `WARN`, `ERROR`, `DEBUG`)
+- Suíte inicial de testes unitários com `node:test` (`pnpm test`)
 
 ### Changed
-- (placeholder)
+- Variáveis de ambiente do PostgreSQL padronizadas de `AIVEN_*` para `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD`
+- ESLint atualizado para flat config (`eslint.config.mjs`) com `typescript-eslint`
+- Entrada da aplicação atualizada para `dist/app.js` no `package.json` e `discloud.config`
+- Respostas efêmeras atualizadas para `MessageFlags.Ephemeral` (removendo `ephemeral: true` depreciado)
 
 ### Fixed
-- (placeholder)
+- Registro de todos os modelos Sequelize antes de `sequelize.sync()` para evitar erro de tabela inexistente na inicialização
+- Transação com lock ordenado no `/pagar`, incremento atômico de saldo por mensagem e correção de arredondamento decimal (`roundToFixed`)
+- Prevenção de vazamento de memória e colisão de coletores no `/help`
+- Validação de emojis personalizados e isolamento por servidor no `/tag`, além de suporte a reações parciais e busca por ID de cargo
+- Desempate consistente por `userXp` entre `/level` e `/rank` e resposta de erro corrigida no `/rank`
+
+### Removed
+- Dependências não utilizadas (`@napi-rs/canvas`, `nodemon`, `eslint-config-standard`, `eslint-plugin-import`, `eslint-plugin-n`, `eslint-plugin-promise`) e download HTTP redundante no `/rules`
 
 ---
 
