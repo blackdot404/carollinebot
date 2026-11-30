@@ -7,6 +7,7 @@ O formato segue **Keep a Changelog** (https://keepachangelog.com/pt-BR/1.0.0/) e
 ## [Unreleased]
 
 ### Added
+- Comando `/match` (categoria `Games`) integrado à **Jikan API v4** com embed interativo, limite de 5 tentativas a cada 2 horas, reações configuráveis (`💖`, `🔄`, `❌`), propostas de compra por DM (com aceite, recusa ou contraproposta acima do valor calculado) e transferência automática após 24 horas sem resposta do dono
 - Migração completa do código-fonte para **TypeScript** (`strict: true`) com build para `dist/` e execução em desenvolvimento via `tsx`
 - Logger colorido padronizado no terminal com data e hora (`YYYY-MM-DD HH:mm:ss`) e níveis (`INFO`, `OK`, `WARN`, `ERROR`, `DEBUG`)
 - Suíte inicial de testes unitários com `node:test` (`pnpm test`)
