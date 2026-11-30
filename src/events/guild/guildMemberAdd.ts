@@ -1,26 +1,22 @@
-const { EmbedBuilder } = require('discord.js');
-const userGuild = require('../../models/userGuild');
+import { EmbedBuilder } from 'discord.js';
+import userGuild from '../../models/userGuild';
+import type { BotEvent } from '../../types';
 
-module.exports = {
+const guildMemberAdd: BotEvent<'guildMemberAdd'> = {
     name: 'guildMemberAdd',
     async execute(member) {
-        /*
-            'user' representa o usuario acessando a servidor discord
-            'guild' representa o servidor discord
-            'client' representa o bot discord
-        */
-
         const data = await userGuild.findOne({
             where: { Guild: member.guild.id },
         });
         if (!data) return;
         if (member.user.bot) return;
+
         const channel = data.Channel;
         const roleChannel = data.RoleChannel;
 
         const { user, guild } = member;
 
-        const welcomeChannel = await guild.channels.cache.get(channel);
+        const welcomeChannel = guild.channels.cache.get(channel);
 
         const welcomeEmbed = new EmbedBuilder()
             .setTitle(':mega: Bem vindo(a) :mega:')
@@ -31,18 +27,11 @@ module.exports = {
                 \nVeja também :point_down:
                 \n`,
             )
-            .addFields(
-                {
-                    name: ':scroll:Leia as Regras:',
-                    value: `<#${roleChannel}>`,
-                    inline: true,
-                },
-                // {
-                //     name: ':military_medal:Adquire as tags:',
-                //     value: `<#${classChannel}>`,
-                //     inline: true,
-                // },
-            )
+            .addFields({
+                name: ':scroll:Leia as Regras:',
+                value: `<#${roleChannel}>`,
+                inline: true,
+            })
             .setColor(0x0099ff)
             .setFooter({
                 text: `user: ${user.tag} | id: ${user.id}`,
@@ -51,7 +40,11 @@ module.exports = {
             .setTimestamp()
             .setThumbnail(user.displayAvatarURL());
 
-        member.client.memberCounter(member.guild.id);
-        welcomeChannel.send({ embeds: [welcomeEmbed] });
+        await member.client.memberCounter(member.guild.id);
+        if (welcomeChannel && welcomeChannel.isTextBased()) {
+            await welcomeChannel.send({ embeds: [welcomeEmbed] });
+        }
     },
 };
+
+export default guildMemberAdd;

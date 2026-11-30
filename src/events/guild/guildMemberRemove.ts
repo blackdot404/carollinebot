@@ -1,7 +1,8 @@
-const { EmbedBuilder } = require('discord.js');
-const userGuildSettings = require('../../models/userGuildSettings');
+import { EmbedBuilder } from 'discord.js';
+import userGuildSettings from '../../models/userGuildSettings';
+import type { BotEvent } from '../../types';
 
-module.exports = {
+const guildMemberRemove: BotEvent<'guildMemberRemove'> = {
     name: 'guildMemberRemove',
     async execute(member) {
         const data = await userGuildSettings.findOne({
@@ -13,16 +14,17 @@ module.exports = {
 
         const { user, guild } = member;
 
-        const leaveChannel = await guild.channels.cache.get(data.LogChannel);
-
-        if (!leaveChannel) return;
+        const leaveChannel = guild.channels.cache.get(data.LogChannel);
+        if (!leaveChannel || !leaveChannel.isTextBased()) return;
 
         const leaveEmbed = new EmbedBuilder()
             .setDescription(`:mega: O ${user.username} saiu da guilda...`)
             .setColor(0xff001a)
             .setTimestamp();
 
-        member.client.memberCounter(member.guild.id);
-        leaveChannel.send({ embeds: [leaveEmbed] });
+        await member.client.memberCounter(member.guild.id);
+        await leaveChannel.send({ embeds: [leaveEmbed] });
     },
 };
+
+export default guildMemberRemove;

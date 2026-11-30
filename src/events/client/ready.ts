@@ -1,9 +1,12 @@
-const { ActivityType } = require('discord.js');
+import { ActivityType, Events } from 'discord.js';
+import type { BotEvent } from '../../types';
+import { logger } from '../../utils/logger';
 
-module.exports = {
-    name: 'ready',
+const ready: BotEvent<Events.ClientReady> = {
+    name: Events.ClientReady,
+    once: true,
     async execute(client) {
-        console.log(`[INSTANCIA]: ${client.user.tag} online!`);
+        logger.success('INSTANCIA', `${client.user.tag} online!`);
 
         const status = [
             {
@@ -18,8 +21,9 @@ module.exports = {
 
         setInterval(() => {
             const random = Math.floor(Math.random() * status.length);
-
             client.user.setActivity(status[random]);
         }, 10000);
     },
 };
+
+export default ready;

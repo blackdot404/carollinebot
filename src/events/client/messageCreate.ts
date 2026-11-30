@@ -1,41 +1,34 @@
-// const { EmbedBuilder } = require('discord.js');
-const { LevelUp } = require('canvafy');
+import { LevelUp } from 'canvafy';
+import Balance from '../../models/guildBalance';
+import Level from '../../models/userGuildLevel';
+import UserLevel from '../../models/userLevel';
+import type { BotEvent } from '../../types';
+import { logger } from '../../utils/logger';
 
-const Balance = require('../../models/guildBalance');
-const Level = require('../../models/userGuildLevel');
-const UserLevel = require('../../models/userLevel');
-
-module.exports = {
+const messageCreate: BotEvent<'messageCreate'> = {
     name: 'messageCreate',
     async execute(message, client) {
+        if (!message.guild || message.author.bot) return;
+
         const guildId = message.guild.id;
         const userId = message.author.id;
 
-        if (message.author.bot) return;
-
-        // sistema de moedas
-
-        const randomAmout = Math.random() * (0.7 - 0.3) + 0.3;
+        // sistema de moedas (incremento atômico evita perda em mensagens simultâneas)
+        const randomAmount = await client.toFixedNumber(
+            Math.random() * (0.7 - 0.3) + 0.3,
+        );
         const storedBalance = await client.fetchBalance(userId, guildId);
 
-        await Balance.update(
-            {
-                balance: await client.toFixedNumber(
-                    storedBalance.balance + randomAmout,
-                ),
+        await Balance.increment('balance', {
+            by: randomAmount,
+            where: {
+                userId: storedBalance.userId,
+                guildId: storedBalance.guildId,
             },
-            {
-                where: {
-                    userId: storedBalance.userId,
-                    guildId: storedBalance.guildId,
-                },
-            },
-        );
+        });
 
         // sistema de level
-
         const existingLevel = await Level.findOne({ where: { guildId } });
-
         if (!existingLevel) return;
 
         const randomExp = Math.floor(Math.random() * 10) + 1;
@@ -44,18 +37,19 @@ module.exports = {
         let currentExp = storedLevel.userXp + randomExp;
 
         const guild = client.guilds.cache.get(guildId);
-        const channel = guild.channels.cache.get(existingLevel.channelId);
+        const channel = guild?.channels.cache.get(existingLevel.channelId);
 
-        if (!channel) return;
+        if (!channel || !channel.isTextBased()) return;
 
-        console.log(
-            `[LEVEL SYSTEM]: ${message.author.username} ganhou ${randomExp} XP! Total: ${currentExp}/${nextLevelExp}`,
+        logger.info(
+            'LEVEL',
+            `${message.author.username} ganhou ${randomExp} XP! Total: ${currentExp}/${nextLevelExp}`,
         );
 
         if (currentExp >= nextLevelExp) {
             currentExp -= nextLevelExp;
 
-            let newLevel = storedLevel.userLevel + 1;
+            const newLevel = storedLevel.userLevel + 1;
 
             await UserLevel.update(
                 { userXp: currentExp, userLevel: newLevel },
@@ -75,7 +69,6 @@ module.exports = {
                         'https://raw.githubusercontent.com/blackdot404/carollinebot/refs/heads/main/src/img/levelUpBackground.png',
                     )
                     .setUsername(message.author.username)
-                    // .setBorder('#000000')
                     .setAvatarBorder('#f5f5f5')
                     .setOverlayOpacity(0.7)
                     .setLevels(storedLevel.userLevel, newLevel)
@@ -86,24 +79,22 @@ module.exports = {
                     files: [
                         {
                             attachment: levelUp,
-                            name: `levelUp-${message.member.id}.png`,
+                            name: `levelUp-${message.member?.id ?? userId}.png`,
                         },
                     ],
                 });
-            } else {
-                return channel.send({
-                    content: `Parabéns <@${storedLevel.userId}>! Subiu para o nível ${newLevel} 👍`,
-                });
             }
 
-            // console.log(
-            //     `[LEVEL SYSTEM]: Parabéns ${message.author.tag}! Subiu para o nível ${newLevel}`,
-            // );
+            return channel.send({
+                content: `Parabéns <@${storedLevel.userId}>! Subiu para o nível ${newLevel} 👍`,
+            });
         }
 
         await UserLevel.update(
             { userXp: currentExp },
-            { where: { guildId: guildId, userId: userId } },
+            { where: { guildId, userId } },
         );
     },
 };
+
+export default messageCreate;
