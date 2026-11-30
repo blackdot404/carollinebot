@@ -24,7 +24,8 @@ export interface JikanCharacter {
     seriesTitle: string | null;
 }
 
-const JIKAN_RANDOM_CHARACTER_URL = 'https://api.jikan.moe/v4/random/characters';
+const JIKAN_RANDOM_CHARACTER_URL =
+    'https://jikan.aarecords.tech/v4/random/characters';
 const REQUEST_TIMEOUT_MS = 8000;
 const RATE_LIMIT_RETRY_DELAY_MS = 1100;
 const MAX_ABOUT_LENGTH = 240;
