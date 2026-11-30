@@ -1,17 +1,21 @@
-const { SlashCommandBuilder } = require('discord.js');
-const { Rank } = require('canvafy');
-const Level = require('../../models/userGuildLevel');
-const UserLevel = require('../../models/userLevel');
+import { MessageFlags, SlashCommandBuilder } from 'discord.js';
+import { Rank } from 'canvafy';
+import Level from '../../models/userGuildLevel';
+import UserLevel from '../../models/userLevel';
+import type { Command } from '../../types';
+import { logger } from '../../utils/logger';
 
-module.exports = {
+const levelCommand: Command = {
     data: new SlashCommandBuilder()
         .setName('level')
         .setDescription('Mostra seu level'),
     async execute(interaction, client) {
+        if (!interaction.guild) return;
+
         const guildId = interaction.guild.id;
         const userId = interaction.user.id;
 
-        await interaction.deferReply({ ephemeral: true });
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const existingLevel = await Level.findOne({ where: { guildId } });
 
@@ -29,14 +33,17 @@ module.exports = {
             if (!level) {
                 return await interaction.editReply({
                     content: 'Voce tem que interagir para ganhar level.',
-                    ephemeral: true,
                 });
             }
+
             const nextLevelExp = await client.nextLevelUp(level.userLevel);
-            const getUserWithRank = await client.getUserWithRank(
-                userId,
-                guildId,
-            );
+            const userRank = await client.getUserWithRank(userId, guildId);
+
+            if (!userRank) {
+                return await interaction.editReply({
+                    content: 'Voce tem que interagir para ganhar level.',
+                });
+            }
 
             const rank = await new Rank()
                 .setAvatar(
@@ -50,11 +57,9 @@ module.exports = {
                     'https://raw.githubusercontent.com/blackdot404/carollinebot/ea2a029b88e1e53c6cbd0ca1e6b177542e8e0a7b/src/img/bg_level.png',
                 )
                 .setUsername(interaction.user.username)
-                // .setBorder('#000')
-                // .setStatus(interaction.member.presence?.status)
                 .setLevel(level.userLevel)
                 .setBarColor('#9b59b6')
-                .setRank(getUserWithRank.position)
+                .setRank(userRank.position)
                 .setCurrentXp(level.userXp)
                 .setRequiredXp(nextLevelExp)
                 .build();
@@ -71,9 +76,10 @@ module.exports = {
             await interaction.editReply({
                 content:
                     'Ocorreu um erro no sistema de level, fale com o administrador. :pleading_face: ',
-                ephemeral: true,
             });
-            return console.log('Error: ', error);
+            logger.error('LEVEL', 'Erro no comando /level:', error);
         }
     },
 };
+
+export default levelCommand;

@@ -1,13 +1,13 @@
-/*eslint indent: "error"*/
-const {
-    SlashCommandBuilder,
-    PermissionFlagsBits,
+import {
     EmbedBuilder,
-} = require('discord.js');
+    MessageFlags,
+    PermissionFlagsBits,
+    SlashCommandBuilder,
+} from 'discord.js';
+import userGuildSettings from '../../models/userGuildSettings';
+import type { Command } from '../../types';
 
-const userGuildSettings = require('../../models/userGuildSettings');
-
-module.exports = {
+const userCommand: Command = {
     data: new SlashCommandBuilder()
         .setName('user')
         .setDescription('Configura o sistema de log e demais sistemas do bot.')
@@ -24,9 +24,11 @@ module.exports = {
                 ),
         ),
     async execute(interaction) {
+        if (!interaction.guild) return;
+
         const subcommand = interaction.options.getSubcommand();
 
-        await interaction.deferReply({ ephemeral: true });
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const data = await userGuildSettings.findOne({
             attributes: ['Guild'],
@@ -35,7 +37,10 @@ module.exports = {
 
         switch (subcommand) {
             case 'log': {
-                const logChannel = interaction.options.getChannel('canal-log');
+                const logChannel = interaction.options.getChannel(
+                    'canal-log',
+                    true,
+                );
 
                 const embedSuccess = new EmbedBuilder()
                     .setDescription(
@@ -55,12 +60,13 @@ module.exports = {
                     );
                 }
 
-                interaction.editReply({
+                await interaction.editReply({
                     embeds: [embedSuccess],
-                    ephemeral: true,
                 });
                 break;
             }
         }
     },
 };
+
+export default userCommand;

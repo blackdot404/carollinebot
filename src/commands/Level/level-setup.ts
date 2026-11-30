@@ -1,7 +1,13 @@
-const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
-const level = require('../../models/userGuildLevel');
+import {
+    MessageFlags,
+    PermissionFlagsBits,
+    SlashCommandBuilder,
+} from 'discord.js';
+import level from '../../models/userGuildLevel';
+import type { Command } from '../../types';
+import { logger } from '../../utils/logger';
 
-module.exports = {
+const levelSetupCommand: Command = {
     data: new SlashCommandBuilder()
         .setName('level-setup')
         .setDescription('Configura o sistema de level no servidor.')
@@ -19,31 +25,32 @@ module.exports = {
                 .setRequired(false),
         ),
     async execute(interaction) {
+        if (!interaction.guild) return;
+
         try {
-            const channel = interaction.options.getChannel('canal');
-            const useEmbed = interaction.options.getBoolean('embed') || false;
+            const channel = interaction.options.getChannel('canal', true);
+            const useEmbed = interaction.options.getBoolean('embed') ?? false;
             const guildId = interaction.guild.id;
             const channelId = channel.id;
 
-            await interaction.deferReply({ ephemeral: true });
+            await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
             const existingLevel = await level.findOne({
-                where: { guildId: guildId },
+                where: { guildId },
             });
 
             if (existingLevel) {
                 await level.update(
                     {
-                        channelId: channelId,
-                        useEmbed: useEmbed,
+                        channelId,
+                        useEmbed,
                     },
-                    { where: { guildId: guildId } },
+                    { where: { guildId } },
                 );
 
                 return await interaction.editReply({
                     content:
                         'Sistema de level atualizado com sucesso. :thumbsup:',
-                    ephemeral: true,
                 });
             }
 
@@ -55,15 +62,15 @@ module.exports = {
 
             return await interaction.editReply({
                 content: 'Sistema de level configurado com sucesso. :thumbsup:',
-                ephemeral: true,
             });
         } catch (error) {
             await interaction.editReply({
                 content:
                     'Ocorreu um erro na configuracao do sistema de level, fale com o administrador. :pleading_face: ',
-                ephemeral: true,
             });
-            return console.log('Error: ', error);
+            logger.error('LEVEL', 'Erro no comando /level-setup:', error);
         }
     },
 };
+
+export default levelSetupCommand;

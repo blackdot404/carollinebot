@@ -1,11 +1,14 @@
-const {
-    SlashCommandBuilder,
-    PermissionFlagsBits,
+import {
     EmbedBuilder,
-} = require('discord.js');
-const userGuild = require('../../models/userGuild');
+    MessageFlags,
+    PermissionFlagsBits,
+    SlashCommandBuilder,
+} from 'discord.js';
+import userGuild from '../../models/userGuild';
+import type { Command } from '../../types';
+import { logger } from '../../utils/logger';
 
-module.exports = {
+const configCommand: Command = {
     data: new SlashCommandBuilder()
         .setName('config')
         .setDescription('Configura algumas informações basicas para o bot.')
@@ -37,13 +40,15 @@ module.exports = {
                 .setRequired(true),
         ),
     async execute(interaction) {
-        const { options } = interaction;
-        const Channel = options.getChannel('canal-boasvindas');
-        const Msg = options.getString('mensagem');
-        const Role = options.getRole('cargo');
-        const RoleChannel = options.getChannel('canal-regras');
+        if (!interaction.guild) return;
 
-        await interaction.deferReply({ ephemeral: true });
+        const { options } = interaction;
+        const Channel = options.getChannel('canal-boasvindas', true);
+        const Msg = options.getString('mensagem', true);
+        const Role = options.getRole('cargo', true);
+        const RoleChannel = options.getChannel('canal-regras', true);
+
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const embedSucess = new EmbedBuilder()
             .setDescription('🥰 Configuração inicial efetuada!!')
@@ -56,39 +61,42 @@ module.exports = {
             .setColor(10944512);
 
         if (
-            !interaction.guild.members.me.permissions.has(
+            !interaction.guild.members.me?.permissions.has(
                 PermissionFlagsBits.SendMessages,
             )
         ) {
-            interaction.editReply({
+            await interaction.editReply({
                 embeds: [embedFailed],
-                ephemeral: true,
             });
+            return;
         }
 
         const data = await userGuild.findOne({
             where: { Guild: interaction.guild.id },
         });
+
         if (!data) {
             await userGuild
                 .create({
                     Guild: interaction.guild.id,
                     Channel: Channel.id,
                     RoleChannel: RoleChannel.id,
-                    Msg: Msg,
+                    Msg,
                     Role: Role.id,
                 })
-                .then(() => {
+                .then(() =>
                     interaction.editReply({
                         embeds: [embedSucess],
-                        ephemeral: true,
-                    });
-                })
-                .catch((err) => {
-                    console.log(err);
-                    interaction.editReply({
+                    }),
+                )
+                .catch((err: unknown) => {
+                    logger.error(
+                        'CONFIG',
+                        'Erro ao salvar configuração inicial:',
+                        err,
+                    );
+                    return interaction.editReply({
                         embeds: [embedFailed],
-                        ephemeral: true,
                     });
                 });
         } else {
@@ -97,24 +105,28 @@ module.exports = {
                     {
                         Channel: Channel.id,
                         RoleChannel: RoleChannel.id,
-                        Msg: Msg,
+                        Msg,
                         Role: Role.id,
                     },
                     { where: { Guild: interaction.guild.id } },
                 )
-                .then(() => {
+                .then(() =>
                     interaction.editReply({
                         embeds: [embedSucess],
-                        ephemeral: true,
-                    });
-                })
-                .catch((err) => {
-                    console.log(err);
-                    interaction.editReply({
+                    }),
+                )
+                .catch((err: unknown) => {
+                    logger.error(
+                        'CONFIG',
+                        'Erro ao atualizar configuração inicial:',
+                        err,
+                    );
+                    return interaction.editReply({
                         embeds: [embedFailed],
-                        ephemeral: true,
                     });
                 });
         }
     },
 };
+
+export default configCommand;

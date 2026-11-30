@@ -1,11 +1,13 @@
-const {
-    SlashCommandBuilder,
+import {
     EmbedBuilder,
+    MessageFlags,
     PermissionFlagsBits,
-} = require('discord.js');
-const guildMemberCount = require('../../models/guildMemberCount');
+    SlashCommandBuilder,
+} from 'discord.js';
+import guildMemberCount from '../../models/guildMemberCount';
+import type { Command } from '../../types';
 
-module.exports = {
+const countCommand: Command = {
     data: new SlashCommandBuilder()
         .setName('count')
         .setDescription(
@@ -21,9 +23,11 @@ module.exports = {
         )
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
     async execute(interaction) {
-        const channelId = interaction.options.getChannel('canal');
+        if (!interaction.guild) return;
 
-        await interaction.deferReply({ ephemeral: true });
+        const channelId = interaction.options.getChannel('canal', true);
+
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const userMemberCount = await guildMemberCount.findOne({
             where: { guildId: interaction.guild.id },
@@ -44,28 +48,28 @@ module.exports = {
 
             return interaction.editReply({
                 embeds: [embed],
-                ephemeral: true,
-            });
-        } else {
-            await guildMemberCount.update(
-                {
-                    guildId: interaction.guild.id,
-                    channelId: channelId.id,
-                },
-                { where: { guildId: interaction.guild.id } },
-            );
-
-            const embed = new EmbedBuilder()
-                .setDescription(
-                    '🥰 Canal de voz para contagem de membro atualizado!',
-                )
-                .setTimestamp()
-                .setColor(10944512);
-
-            return interaction.editReply({
-                embeds: [embed],
-                ephemeral: true,
             });
         }
+
+        await guildMemberCount.update(
+            {
+                guildId: interaction.guild.id,
+                channelId: channelId.id,
+            },
+            { where: { guildId: interaction.guild.id } },
+        );
+
+        const embed = new EmbedBuilder()
+            .setDescription(
+                '🥰 Canal de voz para contagem de membro atualizado!',
+            )
+            .setTimestamp()
+            .setColor(10944512);
+
+        return interaction.editReply({
+            embeds: [embed],
+        });
     },
 };
+
+export default countCommand;

@@ -1,7 +1,8 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
-const Balance = require('../../models/guildBalance');
+import { EmbedBuilder, SlashCommandBuilder } from 'discord.js';
+import Balance from '../../models/guildBalance';
+import type { Command } from '../../types';
 
-module.exports = {
+const pagarCommand: Command = {
     data: new SlashCommandBuilder()
         .setName('pagar')
         .setDescription('Efetua um pagamento a um usuario especifico.')
@@ -18,29 +19,28 @@ module.exports = {
                 .setRequired(true),
         ),
     async execute(interaction, client) {
+        if (!interaction.guild || !client.user) return;
+
         await interaction.deferReply({ ephemeral: true });
 
         const userStoredBalance = await client.fetchBalance(
             interaction.user.id,
             interaction.guild.id,
         );
-        let amount = interaction.options.getNumber('valor');
-        const selectedUser = interaction.options.getUser('target');
+        let amount = interaction.options.getNumber('valor', true);
+        const selectedUser = interaction.options.getUser('target', true);
 
-        if (selectedUser.bot || selectedUser.id == interaction.user.id) {
+        if (selectedUser.bot || selectedUser.id === interaction.user.id) {
             return await interaction.editReply({
                 content: 'Voce não pode mandar para bot ou para voce mesmo.',
-                ephemeral: true,
             });
         } else if (amount < 1.0) {
             return await interaction.editReply({
                 content: 'O valor inserido tem que ser maior que $1.00',
-                ephemeral: true,
             });
         } else if (amount > userStoredBalance.balance) {
             return await interaction.editReply({
                 content: 'Voce não tem o valor que deseja enviar.',
-                ephemeral: true,
             });
         }
 
@@ -98,7 +98,8 @@ module.exports = {
 
         await interaction.editReply({
             embeds: [embed],
-            ephemeral: true,
         });
     },
 };
+
+export default pagarCommand;

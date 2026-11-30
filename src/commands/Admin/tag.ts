@@ -1,12 +1,25 @@
-const {
-    SlashCommandBuilder,
-    PermissionFlagsBits,
+import {
     EmbedBuilder,
-} = require('discord.js');
-const userReacts = require('../../models/userReacts');
-const guildReactConfig = require('../../models/guildReactConfig');
+    MessageFlags,
+    PermissionFlagsBits,
+    SlashCommandBuilder,
+} from 'discord.js';
+import userReacts from '../../models/userReacts';
+import guildReactConfig from '../../models/guildReactConfig';
+import type { Command } from '../../types';
+import { logger } from '../../utils/logger';
 
-module.exports = {
+export interface ParsedCustomEmoji {
+    name: string;
+    id: string;
+}
+
+export function parseCustomEmoji(input: string): ParsedCustomEmoji | null {
+    const match = /^<a?:([a-zA-Z0-9_]+):(\d+)>$/.exec(input.trim());
+    return match ? { name: match[1], id: match[2] } : null;
+}
+
+const tagCommand: Command = {
     data: new SlashCommandBuilder()
         .setName('tag')
         .setDescription('Configura o sistema de cargo do bot.')
@@ -84,25 +97,31 @@ module.exports = {
         )
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles),
     async execute(interaction, client) {
+        if (!interaction.guild) return;
+
+        const guildId = interaction.guild.id;
         const subcommand = interaction.options.getSubcommand();
 
-        await interaction.deferReply({ ephemeral: true });
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const userData = await guildReactConfig.findOne({
-            where: { guildId: interaction.guild.id },
+            where: { guildId },
         });
 
         switch (subcommand) {
             case 'add': {
-                const idEmoji = interaction.options.getString('emoji');
-                const idRole = interaction.options.getRole('cargo');
-                const idGroup = interaction.options.getInteger('grupo');
-                const emojiSplit = idEmoji.replace(/[<@>]/g, '').split(':');
+                const rawEmoji = interaction.options.getString('emoji', true);
+                const idRole = interaction.options.getRole('cargo', true);
+                const idGroup = interaction.options.getInteger('grupo', true);
+                const parsedEmoji = parseCustomEmoji(rawEmoji);
 
-                const userReact = await userReacts.findOne({
-                    attributes: ['idEmoji'],
-                    where: { idEmoji: emojiSplit[2] },
-                });
+                if (!parsedEmoji) {
+                    await interaction.editReply({
+                        content:
+                            '👎 Informe um emoji personalizado válido do servidor (ex: `<:nome:123456789>`).',
+                    });
+                    break;
+                }
 
                 if (userData === null) {
                     const embedFailed = new EmbedBuilder()
@@ -111,11 +130,17 @@ module.exports = {
                         )
                         .setColor(10944512);
 
-                    interaction.editReply({
+                    await interaction.editReply({
                         embeds: [embedFailed],
                     });
                     break;
                 }
+
+                const userReact = await userReacts.findOne({
+                    attributes: ['idEmoji'],
+                    where: { idGuild: guildId, idEmoji: parsedEmoji.id },
+                });
+
                 const embedFailed = new EmbedBuilder()
                     .setDescription(
                         '👎 Você está tentando inserir um Emoji que já está cadastrado.',
@@ -126,29 +151,29 @@ module.exports = {
                     .setColor(0x0099ff);
 
                 if (userReact) {
-                    interaction.editReply({
+                    await interaction.editReply({
                         embeds: [embedFailed],
                     });
+                    break;
                 }
 
                 await userReacts
                     .create({
-                        idEmoji: emojiSplit[2],
-                        strName: emojiSplit[1],
+                        idEmoji: parsedEmoji.id,
+                        strName: parsedEmoji.name,
                         idRole: idRole.id,
                         strRole: idRole.name,
-                        idGroup: idGroup,
+                        idGroup,
                         idGuild: userData.guildId,
-                        idClassChannel: userData.channelId,
                     })
-                    .then(() => {
+                    .then(() =>
                         interaction.editReply({
                             embeds: [embedSucess],
-                        });
-                    })
-                    .catch((err) => {
-                        console.log(err);
-                        interaction.editReply({
+                        }),
+                    )
+                    .catch((err: unknown) => {
+                        logger.error('TAG', 'Erro ao cadastrar emoji:', err);
+                        return interaction.editReply({
                             content:
                                 'Erro na importação por gentileza procurar um administrador.',
                         });
@@ -156,12 +181,20 @@ module.exports = {
                 break;
             }
             case 'rm': {
-                const idEmoji = interaction.options.getString('emoji');
-                const emojiSplit = idEmoji.replace(/[<@>]/g, '').split(':');
+                const rawEmoji = interaction.options.getString('emoji', true);
+                const parsedEmoji = parseCustomEmoji(rawEmoji);
+
+                if (!parsedEmoji) {
+                    await interaction.editReply({
+                        content:
+                            '👎 Informe um emoji personalizado válido do servidor (ex: `<:nome:123456789>`).',
+                    });
+                    break;
+                }
 
                 const userReact = await userReacts.findOne({
                     attributes: ['idEmoji'],
-                    where: { idEmoji: emojiSplit[2] },
+                    where: { idGuild: guildId, idEmoji: parsedEmoji.id },
                 });
 
                 const embedFailed = new EmbedBuilder()
@@ -174,33 +207,37 @@ module.exports = {
                     .setColor(0x0099ff);
 
                 if (!userReact) {
-                    interaction.editReply({
+                    await interaction.editReply({
                         embeds: [embedFailed],
                     });
+                    break;
                 }
 
                 await userReacts
                     .destroy({
-                        where: { idEmoji: emojiSplit[2] },
+                        where: { idGuild: guildId, idEmoji: parsedEmoji.id },
                     })
-                    .then(() => {
+                    .then(() =>
                         interaction.editReply({
                             embeds: [embedSucess],
-                        });
-                    });
+                        }),
+                    );
                 break;
             }
-
             case 'at': {
-                const idGroup = interaction.options.getInteger('grupo');
-                const tituloEmbed = interaction.options.getString('titulo');
+                const idGroup = interaction.options.getInteger('grupo', true);
+                const tituloEmbed = interaction.options.getString(
+                    'titulo',
+                    true,
+                );
 
                 const userReact = await userReacts.findAll({
                     attributes: ['idGuild', 'idEmoji', 'idRole', 'strName'],
-                    where: { idGuild: interaction.guild.id, idGroup: idGroup },
+                    where: { idGuild: interaction.guild.id, idGroup },
                 });
-                if (!userReact) {
-                    interaction.editReply({
+
+                if (userReact.length === 0) {
+                    await interaction.editReply({
                         content: '👎 Nenhum emoji encontrado para esse grupo.',
                     });
                     break;
@@ -213,21 +250,28 @@ module.exports = {
                         )
                         .setColor(10944512);
 
-                    interaction.editReply({
+                    await interaction.editReply({
                         embeds: [embedFailed],
                     });
                     break;
                 }
 
                 const channel = client.channels.cache.get(userData.channelId);
+                if (!channel || !channel.isSendable()) {
+                    await interaction.editReply({
+                        content:
+                            '🤖 Não foi possível encontrar o canal de reações configurado.',
+                    });
+                    break;
+                }
 
                 const embedSucessEmojis = new EmbedBuilder()
                     .setTitle(tituloEmbed)
                     .setDescription(
                         userReact
                             .map(
-                                (id) =>
-                                    `<:${id.strName}:${id.idEmoji}> <@&${id.idRole}>`,
+                                (item) =>
+                                    `<:${item.strName}:${item.idEmoji}> <@&${item.idRole}>`,
                             )
                             .join('\n'),
                     )
@@ -238,25 +282,37 @@ module.exports = {
                     embeds: [embedSucessEmojis],
                 });
 
-                userReact.forEach((id) => {
+                for (const item of userReact) {
+                    const emoji = interaction.guild.emojis.cache.get(
+                        item.idEmoji,
+                    );
+                    if (!emoji) continue;
+
                     messageId
-                        .react(interaction.guild.emojis.cache.get(id.idEmoji))
-                        .then(
-                            console.log(
-                                `[EMOJI SYSTEM]: REAGINDO A MENSAGEM: ${messageId.id}, COM O EMOJI ${id.idEmoji}.`,
+                        .react(emoji)
+                        .then(() =>
+                            logger.info(
+                                'TAG',
+                                `Reagindo à mensagem ${messageId.id} com emoji ${item.idEmoji}.`,
                             ),
                         )
-                        .catch(console.error);
-                });
+                        .catch((err: unknown) =>
+                            logger.error(
+                                'TAG',
+                                `Erro ao reagir à mensagem ${messageId.id}:`,
+                                err,
+                            ),
+                        );
+                }
 
-                interaction.editReply({
+                await interaction.editReply({
                     content: '🎉 Sistema de reações ativado com sucesso!',
                 });
 
                 break;
             }
             case 'config': {
-                const channelId = interaction.options.getChannel('canal');
+                const channelId = interaction.options.getChannel('canal', true);
 
                 if (!userData) {
                     await guildReactConfig.create({
@@ -264,28 +320,28 @@ module.exports = {
                         channelId: channelId.id,
                     });
 
-                    interaction.editReply({
+                    await interaction.editReply({
                         content: '🎉 Canal de reações configurado com sucesso!',
-                        ephemeral: true,
-                    });
-
-                    break;
-                } else {
-                    await guildReactConfig.update(
-                        { channelId: channelId.id },
-                        { where: { guildId: interaction.guild.id } },
-                    );
-
-                    interaction.editReply({
-                        content: '🎉 Canal de reações atualizado com sucesso!',
-                        ephemeral: true,
                     });
 
                     break;
                 }
+
+                await guildReactConfig.update(
+                    { channelId: channelId.id },
+                    { where: { guildId: interaction.guild.id } },
+                );
+
+                await interaction.editReply({
+                    content: '🎉 Canal de reações atualizado com sucesso!',
+                });
+
+                break;
             }
             default:
                 break;
         }
     },
 };
+
+export default tagCommand;

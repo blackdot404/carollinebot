@@ -1,23 +1,26 @@
-const {
-    SlashCommandBuilder,
-    EmbedBuilder,
+import path from 'path';
+import {
     ActionRowBuilder,
     AttachmentBuilder,
-    ButtonStyle,
-    PermissionFlagsBits,
     ButtonBuilder,
-} = require('discord.js');
-const Canvas = require('@napi-rs/canvas');
+    ButtonStyle,
+    EmbedBuilder,
+    MessageFlags,
+    PermissionFlagsBits,
+    SlashCommandBuilder,
+} from 'discord.js';
+import userGuild from '../../models/userGuild';
+import type { Command } from '../../types';
 
-const userGuild = require('../../models/userGuild');
-
-module.exports = {
+const rulesCommand: Command = {
     data: new SlashCommandBuilder()
         .setName('rules')
         .setDescription('Integra o sistema de regras ao servidor.')
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
     async execute(interaction, client) {
-        await interaction.deferReply({ ephemeral: true });
+        if (!interaction.guild) return;
+
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const data = await userGuild.findOne({
             attributes: ['Guild', 'RoleChannel'],
@@ -31,9 +34,10 @@ module.exports = {
                 )
                 .setColor(10944512);
 
-            interaction.editReply({
+            await interaction.editReply({
                 embeds: [embedFailed],
             });
+            return;
         }
 
         const embedSucess = new EmbedBuilder()
@@ -41,17 +45,23 @@ module.exports = {
             .setColor(0x0099ff);
 
         const channel = client.channels.cache.get(data.RoleChannel);
-        const pathImage =
-            'https://raw.githubusercontent.com/blackdot404/carollinebot/refs/heads/main/src/img/rules.png';
-        const canvas = Canvas.createCanvas(692, 317);
-        const context = canvas.getContext('2d');
-        const background = await Canvas.loadImage(pathImage);
+        if (!channel || !channel.isSendable()) {
+            const embedFailed = new EmbedBuilder()
+                .setDescription(
+                    '🤖 Não foi possível encontrar o canal de regras configurado.',
+                )
+                .setColor(10944512);
 
-        context.drawImage(background, 0, 0, canvas.width, canvas.height);
+            await interaction.editReply({
+                embeds: [embedFailed],
+            });
+            return;
+        }
 
-        const attachment = new AttachmentBuilder(await canvas.encode('png'), {
-            name: 'rules.png',
-        });
+        const attachment = new AttachmentBuilder(
+            path.join(process.cwd(), 'src', 'img', 'rules.png'),
+            { name: 'rules.png' },
+        );
 
         const button = new ButtonBuilder()
             .setCustomId('acceptRules')
@@ -77,15 +87,18 @@ module.exports = {
                             \nSe você concorda com todas as regras listadas clique no botão abaixo, para que o recrutamento seja liberado.
                             `);
 
-        channel.send({
+        await channel.send({
             files: [attachment],
             embeds: [rulesEmbed],
-            components: [new ActionRowBuilder().addComponents(button)],
+            components: [
+                new ActionRowBuilder<ButtonBuilder>().addComponents(button),
+            ],
         });
 
-        interaction.editReply({
+        await interaction.editReply({
             embeds: [embedSucess],
-            ephemeral: true,
         });
     },
 };
+
+export default rulesCommand;

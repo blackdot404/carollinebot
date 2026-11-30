@@ -1,42 +1,48 @@
-const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+import {
+    MessageFlags,
+    PermissionFlagsBits,
+    SlashCommandBuilder,
+} from 'discord.js';
+import Level from '../../models/userGuildLevel';
+import UserLevel from '../../models/userLevel';
+import type { Command } from '../../types';
+import { logger } from '../../utils/logger';
 
-const Level = require('../../models/userGuildLevel');
-const UserLevel = require('../../models/userLevel');
-
-module.exports = {
+const levelDisableCommand: Command = {
     data: new SlashCommandBuilder()
         .setName('level-disable')
         .setDescription('Desativa o sistema de level do servidor ')
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
     async execute(interaction) {
+        if (!interaction.guild) return;
+
         const guildId = interaction.guild.id;
 
-        await interaction.deferReply({ ephemeral: true });
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const existingLevel = await Level.findOne({ where: { guildId } });
 
         if (!existingLevel) {
             return await interaction.editReply({
                 content: 'Sistema de level nao esta ativo.',
-                ephemeral: true,
             });
         }
 
         try {
-            await Level.delete({ where: { guildId } });
-            await UserLevel.delete({ where: { guildId } });
+            await Level.destroy({ where: { guildId } });
+            await UserLevel.destroy({ where: { guildId } });
 
             return interaction.editReply({
                 content: 'Sistema desabilitado.',
-                ephemeral: true,
             });
         } catch (error) {
             await interaction.editReply({
                 content:
                     'Ocorreu um erro na configuracao do sistema de level, fale com o administrador. :pleading_face: ',
-                ephemeral: true,
             });
-            return console.log('Error: ', error);
+            logger.error('LEVEL', 'Erro no comando /level-disable:', error);
         }
     },
 };
+
+export default levelDisableCommand;

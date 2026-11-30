@@ -1,19 +1,23 @@
-const { SlashCommandBuilder } = require('discord.js');
-const { Top } = require('canvafy');
-const Level = require('../../models/userGuildLevel');
-const Users = require('../../models/userLevel');
+import { GuildMember, MessageFlags, SlashCommandBuilder } from 'discord.js';
+import { Top } from 'canvafy';
+import Level from '../../models/userGuildLevel';
+import Users from '../../models/userLevel';
+import type { Command } from '../../types';
+import { logger } from '../../utils/logger';
 
-module.exports = {
+const rankCommand: Command = {
     data: new SlashCommandBuilder()
         .setName('rank')
         .setDescription('Mostra o TOP 10 do servidor.'),
 
     async execute(interaction, client) {
+        if (!interaction.guild) return;
+
         const guild = interaction.guild;
         const guildId = guild.id;
         const userId = interaction.user.id;
 
-        await interaction.deferReply({ ephemeral: true });
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const existingLevel = await Level.findOne({ where: { guildId } });
         if (!existingLevel) {
@@ -24,7 +28,10 @@ module.exports = {
 
         try {
             const topUsers = await Users.findAll({
-                order: [['userLevel', 'DESC']],
+                order: [
+                    ['userLevel', 'DESC'],
+                    ['userXp', 'DESC'],
+                ],
                 limit: 10,
                 attributes: ['userId', 'userLevel'],
                 where: { guildId },
@@ -40,17 +47,17 @@ module.exports = {
             const ids = topUsers.map((u) => String(u.userId));
 
             // Tenta buscar membros em lote (requer GuildMembers intent)
-            let fetchedMembers = new Map();
+            let fetchedMembers: Map<string, GuildMember> = new Map();
             try {
                 const col = await guild.members.fetch({
                     user: ids,
-                    force: true,
                 });
-                fetchedMembers = col; // Collection<id, GuildMember>
+                fetchedMembers = col;
             } catch (e) {
-                console.warn(
+                logger.warn(
+                    'RANK',
                     'Falha ao buscar membros em lote (intent?):',
-                    e?.message || e,
+                    e instanceof Error ? e.message : e,
                 );
             }
 
@@ -59,7 +66,7 @@ module.exports = {
                     const id = String(u.userId);
 
                     // 1) Tenta membro da guild
-                    let member = fetchedMembers.get(id);
+                    const member = fetchedMembers.get(id);
                     let user = member?.user;
 
                     // 2) Se não tiver, tenta buscar o User global
@@ -68,7 +75,7 @@ module.exports = {
                             user = await client.users.fetch(id, {
                                 force: true,
                             });
-                        } catch (e) {
+                        } catch {
                             // se falhar, continua com undefined e usa fallback
                         }
                     }
@@ -87,7 +94,7 @@ module.exports = {
                     return {
                         top: index + 1,
                         avatar,
-                        tag: name, // canvafy espera uma string aqui
+                        tag: name,
                         score: Number(u.userLevel) || 0,
                     };
                 }),
@@ -115,16 +122,13 @@ module.exports = {
                 ],
             });
         } catch (error) {
-            console.error('Erro no comando /rank:', error);
-            // Evita tentar responder 2x
-            if (interaction.deferred || interaction.replied) {
-                return;
-            }
+            logger.error('RANK', 'Erro no comando /rank:', error);
             return interaction.editReply({
                 content:
                     'Ocorreu um erro no sistema de level, fale com o administrador. :pleading_face: ',
-                ephemeral: true,
             });
         }
     },
 };
+
+export default rankCommand;
