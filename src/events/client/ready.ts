@@ -1,12 +1,14 @@
 import { ActivityType, Events } from 'discord.js';
 import type { BotEvent } from '../../types';
 import { logger } from '../../utils/logger';
+import { startMatchOfferExpiryJob } from '../../utils/matchOffers';
 
 const ready: BotEvent<Events.ClientReady> = {
     name: Events.ClientReady,
     once: true,
     async execute(client) {
         logger.success('INSTANCIA', `${client.user.tag} online!`);
+        startMatchOfferExpiryJob(client);
 
         const status = [
             {
