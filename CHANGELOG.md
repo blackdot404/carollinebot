@@ -6,6 +6,9 @@ O formato segue **Keep a Changelog** (https://keepachangelog.com/pt-BR/1.0.0/) e
 
 ## [Unreleased]
 
+### Added
+- Comando `/boss` (categoria `Tools`) para alertas de World Bosses do Black Desert Online 5 minutos antes e no horário exato do spawn, com configuração por servidor de canal, cargo ou `@here`, ícones estilizados dos bosses em `src/img/bosses/` e composição diagonal automática quando 2 ou mais bosses nascem juntos, agenda em `src/data/bdoBosses.json` preparada para múltiplas regiões e gerenciamento de horários exclusivo para o dono do bot (`add`/`rm`)
+
 ---
 
 ## [2.1.0] - 2026-12-01
