@@ -11,6 +11,16 @@ O formato segue **Keep a Changelog** (https://keepachangelog.com/pt-BR/1.0.0/) e
 
 ---
 
+## [2.1.0] - 2026-12-01
+
+### Added
+- Containerização com `Dockerfile` multi-stage (`node:22-bookworm-slim` com dependências nativas para `canvas`/`canvafy` e usuário não-root `node`) e `.dockerignore`
+- Orquestração via `docker-compose.yml` integrada à rede externa `pgsql_default` e volume persistente para `src/data` (configurável via `IMAGE_TAG`, `ENV_FILE_PATH` e `BOSS_DATA_PATH`)
+- Workflows de GitHub Actions para CI na nuvem (`.github/workflows/ci.yml`: lint, typecheck, testes, build TypeScript e build Docker), deploy automático em Self-Hosted Runner (`.github/workflows/deploy.yml`) e rollback manual por tag SHA (`.github/workflows/rollback.yml`)
+- Guia prático de estudo e operação para homelab em `docs/ci-cd-homelab.md`
+
+---
+
 ## [2.0.0] - 2026-11-30
 
 ### Added
