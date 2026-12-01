@@ -1,0 +1,19 @@
+services:
+  carollinebot:
+    container_name: carollinebot
+    image: carollinebot:${IMAGE_TAG:-latest}
+    build: .
+    restart: unless-stopped
+    env_file:
+      - ${ENV_FILE_PATH:-.env}
+    environment:
+      NODE_ENV: production
+      TZ: America/Sao_Paulo
+    volumes:
+      - ${BOSS_DATA_PATH:-./src/data}:/app/src/data
+    networks:
+      - pgsql_default
+
+networks:
+  pgsql_default:
+    external: true

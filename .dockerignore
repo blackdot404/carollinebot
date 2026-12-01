@@ -1,0 +1,13 @@
+node_modules
+dist
+.git
+.github
+.env
+.env.*
+tests
+docs
+*.log
+.vscode
+pnpm-store
+.eslintcache
+*.tsbuildinfo
