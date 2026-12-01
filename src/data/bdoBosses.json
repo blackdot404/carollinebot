@@ -1,0 +1,80 @@
+{
+    "regions": {
+        "SA": {
+            "timezone": "America/Sao_Paulo",
+            "schedule": {
+                "sunday": {
+                    "00:30": ["Karanda", "Nouver"],
+                    "02:00": ["Kzarka", "Kutum"],
+                    "11:00": ["Garmoth"],
+                    "14:00": ["Vell"],
+                    "16:00": ["Kzarka", "Karanda"],
+                    "18:00": ["Sangoon", "Uturi"],
+                    "20:00": ["Kutum", "Nouver"],
+                    "21:15": ["Garmoth"],
+                    "23:15": ["Bulgasal", "Rei Porco Dourado"]
+                },
+                "monday": {
+                    "00:30": ["Kutum"],
+                    "02:00": ["Karanda", "Kzarka"],
+                    "11:00": ["Kzarka"],
+                    "14:00": ["Nouver"],
+                    "16:00": ["Offin"],
+                    "18:00": ["Kutum", "Karanda"],
+                    "20:00": ["Sangoon", "Bulgasal"],
+                    "23:15": ["Nouver", "Kzarka"]
+                },
+                "tuesday": {
+                    "00:30": ["Karanda"],
+                    "02:00": ["Kutum", "Nouver"],
+                    "11:00": ["Nouver"],
+                    "14:00": ["Kzarka", "Kutum"],
+                    "16:00": ["Karanda"],
+                    "18:00": ["Uturi", "Rei Porco Dourado"],
+                    "20:00": ["Garmoth"],
+                    "23:15": ["Kzarka", "Karanda"]
+                },
+                "wednesday": {
+                    "00:30": ["Kutum", "Nouver"],
+                    "02:00": ["Kzarka"],
+                    "11:00": ["Karanda"],
+                    "14:00": ["Offin"],
+                    "16:00": ["Vell"],
+                    "18:00": ["Quint", "Muraka"],
+                    "20:00": ["Sangoon", "Uturi"],
+                    "23:15": ["Kutum", "Karanda"]
+                },
+                "thursday": {
+                    "00:30": ["Nouver"],
+                    "02:00": ["Kzarka", "Karanda"],
+                    "11:00": ["Kutum"],
+                    "14:00": ["Nouver", "Kzarka"],
+                    "16:00": ["Karanda"],
+                    "18:00": ["Bulgasal", "Rei Porco Dourado"],
+                    "20:00": ["Garmoth"],
+                    "23:15": ["Kzarka", "Kutum"]
+                },
+                "friday": {
+                    "00:30": ["Karanda"],
+                    "02:00": ["Nouver", "Kutum"],
+                    "11:00": ["Kzarka"],
+                    "14:00": ["Karanda", "Nouver"],
+                    "16:00": ["Offin"],
+                    "18:00": ["Sangoon", "Bulgasal"],
+                    "20:00": ["Kzarka", "Kutum"],
+                    "23:15": ["Karanda", "Nouver"]
+                },
+                "saturday": {
+                    "00:30": ["Kzarka", "Kutum"],
+                    "02:00": ["Karanda"],
+                    "11:00": ["Nouver", "Kzarka"],
+                    "14:00": ["Garmoth"],
+                    "16:00": ["Quint", "Muraka"],
+                    "18:00": ["Uturi", "Rei Porco Dourado"],
+                    "20:00": ["Karanda", "Kutum"],
+                    "23:15": ["Nouver", "Sangoon"]
+                }
+            }
+        }
+    }
+}
