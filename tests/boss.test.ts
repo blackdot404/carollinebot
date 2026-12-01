@@ -13,6 +13,12 @@ import {
     loadBossData,
     removeBossSchedule,
 } from '../src/utils/bdoBosses';
+import {
+    bossNameToSlug,
+    createBossIconAttachment,
+    renderBossIconBuffer,
+    resolveBossIconPath,
+} from '../src/utils/bdoBossIcons';
 
 function createFixtureBossData(): BdoBossData {
     return {
@@ -230,4 +236,47 @@ test('isBotOwner returns true only for the configured bot owner ID', () => {
     assert.equal(isBotOwner(BDO_BOT_OWNER_ID), true);
     assert.equal(isBotOwner('000000000000000000'), false);
     assert.equal(isBotOwner(''), false);
+});
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+function assertValidPngBuffer(buffer: Buffer): void {
+    assert.ok(buffer.length > PNG_SIGNATURE.length);
+    assert.deepEqual(buffer.subarray(0, PNG_SIGNATURE.length), PNG_SIGNATURE);
+}
+
+test('bossNameToSlug normalizes spaces, casing, and accented characters', () => {
+    assert.equal(bossNameToSlug('Rei Porco Dourado'), 'rei-porco-dourado');
+    assert.equal(bossNameToSlug('Kzarka'), 'kzarka');
+    assert.equal(bossNameToSlug('Dragão Carmesim Épico'), 'dragao-carmesim-epico');
+});
+
+test('resolveBossIconPath finds existing boss icon and returns null for unknown boss', () => {
+    const kzarkaPath = resolveBossIconPath('Kzarka');
+    assert.ok(kzarkaPath !== null);
+    assert.equal(path.basename(kzarkaPath), 'kzarka.png');
+    assert.equal(fs.existsSync(kzarkaPath), true);
+
+    assert.equal(resolveBossIconPath('Boss Desconhecido'), null);
+});
+
+test('renderBossIconBuffer generates valid PNGs for 1, 2 (diagonal), 3, and fallback bosses', async () => {
+    const single = await renderBossIconBuffer(['Kzarka']);
+    assertValidPngBuffer(single);
+
+    const diagonalTwo = await renderBossIconBuffer(['Karanda', 'Nouver']);
+    assertValidPngBuffer(diagonalTwo);
+
+    const threeBosses = await renderBossIconBuffer(['Kzarka', 'Karanda', 'Kutum']);
+    assertValidPngBuffer(threeBosses);
+
+    const fallback = await renderBossIconBuffer(['Boss Desconhecido']);
+    assertValidPngBuffer(fallback);
+});
+
+test('createBossIconAttachment returns attachment with expected thumbnail URL', async () => {
+    const result = await createBossIconAttachment(['Karanda', 'Nouver']);
+    assert.ok(result !== null);
+    assert.equal(result.thumbnailUrl, 'attachment://boss-icon.png');
+    assert.equal(result.attachment.name, 'boss-icon.png');
 });

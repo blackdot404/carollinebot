@@ -19,6 +19,7 @@ import {
     loadBossData,
     removeBossSchedule,
 } from '../../utils/bdoBosses';
+import { createBossIconAttachment } from '../../utils/bdoBossIcons';
 
 const DAY_CHOICES = DAY_KEYS.map((key) => ({
     name: DAY_LABELS_PT[key],
@@ -383,6 +384,10 @@ const bossCommand: Command = {
                     ? `**${nextSpawn.bosses.join(', ')}**\n${DAY_LABELS_PT[nextSpawn.dayKey]} às **${nextSpawn.time}** (<t:${nextSpawn.timestampUnix}:R>)`
                     : 'Nenhum horário cadastrado para esta região.';
 
+                const icon = nextSpawn
+                    ? await createBossIconAttachment(nextSpawn.bosses)
+                    : null;
+
                 const embed = new EmbedBuilder()
                     .setColor(EMBED_COLOR_INFO)
                     .setTitle('📋 Status dos Alertas de World Boss')
@@ -406,8 +411,13 @@ const bossCommand: Command = {
                     )
                     .setTimestamp();
 
+                if (icon) {
+                    embed.setThumbnail(icon.thumbnailUrl);
+                }
+
                 await interaction.reply({
                     embeds: [embed],
+                    files: icon ? [icon.attachment] : [],
                     flags: MessageFlags.Ephemeral,
                 });
                 return;
@@ -430,6 +440,8 @@ const bossCommand: Command = {
                     return;
                 }
 
+                const icon = await createBossIconAttachment(nextSpawn.bosses);
+
                 const embed = new EmbedBuilder()
                     .setColor(EMBED_COLOR_PRIMARY)
                     .setTitle('⚔️ Próximo World Boss do Black Desert')
@@ -449,7 +461,14 @@ const bossCommand: Command = {
                     )
                     .setTimestamp();
 
-                await interaction.reply({ embeds: [embed] });
+                if (icon) {
+                    embed.setThumbnail(icon.thumbnailUrl);
+                }
+
+                await interaction.reply({
+                    embeds: [embed],
+                    files: icon ? [icon.attachment] : [],
+                });
                 return;
             }
 

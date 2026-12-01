@@ -1,8 +1,18 @@
-import { Client, EmbedBuilder, type MessageMentionOptions } from 'discord.js';
+import {
+    AttachmentBuilder,
+    Client,
+    EmbedBuilder,
+    type MessageMentionOptions,
+} from 'discord.js';
 import guildBdoBossConfig, {
     type GuildBdoBossConfigModel,
 } from '../models/guildBdoBossConfig';
 import { type BossAlertMatch, findAlertsAt, loadBossData } from './bdoBosses';
+import {
+    BOSS_ICON_ATTACHMENT_URL,
+    BOSS_ICON_FILENAME,
+    renderBossIconBuffer,
+} from './bdoBossIcons';
 import { logger } from './logger';
 
 export const BOSS_CHECK_INTERVAL_MS = 30_000;
@@ -20,11 +30,14 @@ function pruneSentAlertKeys(): void {
     }
 }
 
-export function buildBossAlertEmbed(alert: BossAlertMatch): EmbedBuilder {
+export function buildBossAlertEmbed(
+    alert: BossAlertMatch,
+    thumbnailUrl?: string,
+): EmbedBuilder {
     const bossList = alert.bosses.join(', ');
     const isPre5 = alert.type === 'pre5';
 
-    return new EmbedBuilder()
+    const embed = new EmbedBuilder()
         .setColor(isPre5 ? 0xf39c12 : 0xe74c3c)
         .setTitle(
             isPre5
@@ -42,6 +55,12 @@ export function buildBossAlertEmbed(alert: BossAlertMatch): EmbedBuilder {
             { name: 'Boss(es)', value: bossList, inline: false },
         )
         .setTimestamp();
+
+    if (thumbnailUrl) {
+        embed.setThumbnail(thumbnailUrl);
+    }
+
+    return embed;
 }
 
 export async function checkAndSendBossAlerts(
@@ -73,7 +92,21 @@ export async function checkAndSendBossAlerts(
             if (alerts.length === 0) continue;
 
             for (const alert of alerts) {
-                const embed = buildBossAlertEmbed(alert);
+                let iconBuffer: Buffer | null = null;
+                try {
+                    iconBuffer = await renderBossIconBuffer(alert.bosses);
+                } catch (error) {
+                    logger.warn(
+                        'BDO-BOSS',
+                        `Erro ao gerar ícone de boss para alerta [${alert.bosses.join(', ')}]:`,
+                        error,
+                    );
+                }
+
+                const embed = buildBossAlertEmbed(
+                    alert,
+                    iconBuffer ? BOSS_ICON_ATTACHMENT_URL : undefined,
+                );
 
                 for (const config of regionConfigs) {
                     const key = `${config.guildId}:${alert.region}:${alert.dateKey}:${alert.time}:${alert.type}`;
@@ -105,9 +138,18 @@ export async function checkAndSendBossAlerts(
                                 ? { roles: [config.roleId] }
                                 : { parse: ['everyone'] };
 
+                        const files = iconBuffer
+                            ? [
+                                  new AttachmentBuilder(iconBuffer, {
+                                      name: BOSS_ICON_FILENAME,
+                                  }),
+                              ]
+                            : undefined;
+
                         await channel.send({
                             content: mention,
                             embeds: [embed],
+                            files,
                             allowedMentions,
                         });
                     } catch (error) {
