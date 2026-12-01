@@ -6,6 +6,10 @@ O formato segue **Keep a Changelog** (https://keepachangelog.com/pt-BR/1.0.0/) e
 
 ## [Unreleased]
 
+---
+
+## [2.1.0] - 2026-12-01
+
 ### Added
 - Containerização com `Dockerfile` multi-stage (`node:22-bookworm-slim` com dependências nativas para `canvas`/`canvafy` e usuário não-root `node`) e `.dockerignore`
 - Orquestração via `docker-compose.yml` integrada à rede externa `pgsql_default` e volume persistente para `src/data` (configurável via `IMAGE_TAG`, `ENV_FILE_PATH` e `BOSS_DATA_PATH`)
