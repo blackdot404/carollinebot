@@ -1,0 +1,52 @@
+name: Rollback (Homelab)
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Tag/SHA curto da imagem local para restaurar (ex: a1b2c3d)'
+        required: true
+        type: string
+
+concurrency:
+  group: deploy-carollinebot
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate target image tag
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          if [[ ! "$IMAGE_TAG" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+            echo "ERROR: Invalid image_tag format."
+            exit 1
+          fi
+          if ! docker image inspect "carollinebot:${IMAGE_TAG}" >/dev/null 2>&1; then
+            echo "ERROR: Image carollinebot:${IMAGE_TAG} not found on host."
+            docker images carollinebot --format "table {{.Repository}}\t{{.Tag}}\t{{.CreatedAt}}"
+            exit 1
+          fi
+
+      - name: Rollback container
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          APP_DIR="${APP_DIR:-$HOME/carollinebot}"
+          ENV_FILE_PATH="$APP_DIR/.env" \
+          BOSS_DATA_PATH="$APP_DIR/data" \
+          docker compose up -d --no-build --remove-orphans
+
+      - name: Smoke check after rollback
+        run: |
+          sleep 8
+          RUNNING="$(docker inspect -f '{{.State.Running}}' carollinebot 2>/dev/null || echo false)"
+          docker logs --tail 25 carollinebot || true
+          if [ "$RUNNING" != "true" ]; then
+            echo "ERROR: carollinebot container is not running!"
+            exit 1
+          fi

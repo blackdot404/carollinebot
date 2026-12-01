@@ -1,0 +1,62 @@
+name: Deploy (Homelab)
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-carollinebot
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, linux]
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Verify homelab .env and prepare persistent data
+        run: |
+          APP_DIR="${APP_DIR:-$HOME/carollinebot}"
+          echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
+          if [ ! -f "$APP_DIR/.env" ]; then
+            echo "ERROR: $APP_DIR/.env not found. Follow docs/ci-cd-homelab.md first."
+            exit 1
+          fi
+          mkdir -p "$APP_DIR/data"
+          if [ -d src/data ]; then
+            cp -rn src/data/. "$APP_DIR/data/" || true
+          fi
+
+      - name: Build Docker image
+        env:
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          SHORT_SHA="${TARGET_SHA:0:7}"
+          echo "SHORT_SHA=$SHORT_SHA" >> "$GITHUB_ENV"
+          docker build -t "carollinebot:${SHORT_SHA}" -t carollinebot:latest .
+
+      - name: Deploy container with Docker Compose
+        run: |
+          IMAGE_TAG="$SHORT_SHA" \
+          ENV_FILE_PATH="$APP_DIR/.env" \
+          BOSS_DATA_PATH="$APP_DIR/data" \
+          docker compose up -d --remove-orphans
+
+      - name: Smoke check container health
+        run: |
+          sleep 8
+          RUNNING="$(docker inspect -f '{{.State.Running}}' carollinebot 2>/dev/null || echo false)"
+          docker logs --tail 25 carollinebot || true
+          if [ "$RUNNING" != "true" ]; then
+            echo "ERROR: carollinebot container is not running!"
+            exit 1
+          fi
+
+      - name: Prune dangling images
+        run: docker image prune -f
